@@ -4,7 +4,11 @@
 offset=0, limit=None) -> (list[DecisionRow], total)`. `skus=None` defaults to
 `market_service.get_candidate_skus()` — only skus with >=1 non-stale `kind=monitoring`
 observation (no competitor signal = nothing to rank against; the full catalog is reachable by
-passing `skus` explicitly). Enumerates every `market_service.get_markets()` result (distinct
+passing `skus` explicitly). The default scan then drops a sku x market row when that market has
+no observation of its own (a source of the market's country, or a global one; a stale one
+counts) and the row is a plain `hold`: a sku watched only by a DE source has no `no_competitor`
+row on a PL market, while a `revert_baseline` stays. The filter runs before the API's `channel`
+filter, so a per-channel view loses the same rows. Explicit `skus` keep every row. Enumerates every `market_service.get_markets()` result (distinct
 pricemanager `(channel, country, currency)` triples that actually have a `CurrentPrice` row),
 bulk-fetches every input in `engine_inputs.build_engine_inputs()` (constant query count
 regardless of sku count — verified by `test_decision_view_integration.py`), runs each

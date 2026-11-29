@@ -301,43 +301,65 @@ class TestApplyBatch:
         assert len(report["applied"]) == 1
 
 
+def _decision_aged(decision_fixture, days: int):
+    from datetime import timedelta
+
+    from django.utils import timezone
+
+    from django_pricefighter.models import PriceDecision, ProductRepresentation
+
+    representation = ProductRepresentation.objects.get(sku="SKU-A", channel=decision_fixture.pf_channel)
+    decision = PriceDecision.objects.create(
+        representation=representation,
+        channel=decision_fixture.pf_channel,
+        country="DE",
+        currency="USD",
+        old_price=Decimal("1"),
+        new_price=Decimal("2"),
+        strategy=PriceDecision.Strategy.COMPETE,
+        mode="suggestion",
+        reason={},
+    )
+    PriceDecision.objects.filter(pk=decision.pk).update(created_at=timezone.now() - timedelta(days=days))
+    return decision
+
+
 class TestRetentionBeat:
     def test_prune_deletes_only_stale_decisions(self, decision_fixture):
-        from datetime import timedelta
-
-        from django.utils import timezone
-
-        from django_pricefighter.models import PriceDecision, ProductRepresentation
+        from django_pricefighter.models import PriceDecision
         from django_pricefighter.tasks import prune_decisions
 
-        representation = ProductRepresentation.objects.get(sku="SKU-A", channel=decision_fixture.pf_channel)
-        old = PriceDecision.objects.create(
-            representation=representation,
-            channel=decision_fixture.pf_channel,
-            country="DE",
-            currency="USD",
-            old_price=Decimal("1"),
-            new_price=Decimal("2"),
-            strategy=PriceDecision.Strategy.COMPETE,
-            mode="suggestion",
-            reason={},
-        )
-        PriceDecision.objects.filter(pk=old.pk).update(created_at=timezone.now() - timedelta(days=400))
-
-        fresh = PriceDecision.objects.create(
-            representation=representation,
-            channel=decision_fixture.pf_channel,
-            country="DE",
-            currency="USD",
-            old_price=Decimal("1"),
-            new_price=Decimal("2"),
-            strategy=PriceDecision.Strategy.COMPETE,
-            mode="suggestion",
-            reason={},
-        )
+        old = _decision_aged(decision_fixture, days=400)
+        fresh = _decision_aged(decision_fixture, days=0)
 
         deleted = prune_decisions()
 
         assert deleted == 1
         assert not PriceDecision.objects.filter(pk=old.pk).exists()
         assert PriceDecision.objects.filter(pk=fresh.pk).exists()
+
+    def test_prune_honours_a_configured_retention(self, decision_fixture, monkeypatch):
+        from django_pricefighter import settings as pf_settings
+        from django_pricefighter.models import PriceDecision
+        from django_pricefighter.tasks import prune_decisions
+
+        monkeypatch.setattr(pf_settings, "PRICEFIGHTER_DECISION_RETENTION_DAYS", 30)
+        old = _decision_aged(decision_fixture, days=31)
+        recent = _decision_aged(decision_fixture, days=29)
+
+        assert prune_decisions() == 1
+        assert not PriceDecision.objects.filter(pk=old.pk).exists()
+        assert PriceDecision.objects.filter(pk=recent.pk).exists()
+
+    @pytest.mark.parametrize("retention_days", [0, -1])
+    def test_zero_or_negative_retention_keeps_every_decision(self, decision_fixture, monkeypatch, retention_days):
+        from django_pricefighter import settings as pf_settings
+        from django_pricefighter.models import PriceDecision
+        from django_pricefighter.tasks import prune_decisions
+
+        monkeypatch.setattr(pf_settings, "PRICEFIGHTER_DECISION_RETENTION_DAYS", retention_days)
+        _decision_aged(decision_fixture, days=400)
+        _decision_aged(decision_fixture, days=0)
+
+        assert prune_decisions() == 0
+        assert PriceDecision.objects.count() == 2
