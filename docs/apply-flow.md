@@ -42,8 +42,9 @@ query-count optimization; apply is an infrequent operator action, not the 10-30k
 path).
 
 **Retention**: `pricefighter.prune_decisions` (Celery, `PRICEFIGHTER_DECISION_RETENTION_DAYS`
-default 365, purge-only) — register it in the deployment's `CELERY_BEAT_SCHEDULE`
-(e.g. daily, right after `pricefighter.full_sync_daily`).
+default 365, purge-only; `0` or a negative value switches pruning off and keeps every
+decision) — register it in the deployment's `CELERY_BEAT_SCHEDULE` (e.g. daily, right after
+`pricefighter.full_sync_daily`).
 
 **Escalation ladder (documented, NOT built in v1)** — the render path is on-the-fly, no cache,
 no read-model (2-3 internal users, not a storefront). If/when that stops being true:

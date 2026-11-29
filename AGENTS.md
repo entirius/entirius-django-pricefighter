@@ -114,7 +114,7 @@ Dependencies: `django_utils` (BaseModel), `django_regional` (Language), `django_
 |---|---|---|
 | `PRICEFIGHTER_REF_ESTIMATOR` | `"min"` | reference price estimator: `min` / `second_best` / `median` |
 | `PRICEFIGHTER_STALENESS_DAYS` | `3` | observations older than this are flagged `stale` |
-| `PRICEFIGHTER_DECISION_RETENTION_DAYS` | `365` | `PriceDecision` retention for `pricefighter.prune_decisions` |
+| `PRICEFIGHTER_DECISION_RETENTION_DAYS` | `365` | `PriceDecision` retention for `pricefighter.prune_decisions`; `0` or less = keep everything |
 
 ## Gotchas
 

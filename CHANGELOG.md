@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- `pricefighter.prune_decisions` with `PRICEFIGHTER_DECISION_RETENTION_DAYS = 0` deleted every
+  `PriceDecision` (the cutoff became "now"); a retention of 0 or less now switches pruning off and the
+  task deletes nothing, as pricemanager's price-history cleanup does.
+
 ## 1.1.0 — 2026-10-12
 
 - Access: the module declares its own access areas on its AppConfig and its admin views (copied from the
