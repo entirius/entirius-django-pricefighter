@@ -261,3 +261,39 @@ def two_market_fixture(decision_fixture, language, currency):
     )
     record_observation(source=de_source, sku="SKU-C", value={"price": "80.00", "currency": "USD"})
     return SimpleNamespace(**vars(fx), pl=pl, pm_ch2=pm_ch2, pf_ch2=pf_ch2, sku_c=sku_c)
+
+
+@pytest.fixture
+def stale_revert_fixture(two_market_fixture, language, currency):
+    """two_market_fixture plus: SKU-C's ch2/PL price is owned by pricefighter, has a baseline, and its
+    only PL observation is 10 days old -> the engine recommends revert_baseline, reason stale."""
+    from datetime import timedelta
+
+    from django.utils import timezone
+    from django_atlas.models import Source
+    from django_atlas.services.observation_service import record_observation
+    from django_pricemanager.models import CurrentPrice, PurchaseCost
+    from django_pricemanager.models.baseline_config import BaselineConfig
+
+    fx = two_market_fixture
+    BaselineConfig.objects.create(channel=fx.pm_ch2, markup_percent=Decimal("0.20"), rounding="none")
+    PurchaseCost.objects.create(
+        product=fx.sku_c, channel=fx.pm_ch2, country=fx.pl, currency=fx.usd, net_cost=Decimal("60.00")
+    )
+    CurrentPrice.objects.filter(product=fx.sku_c, channel=fx.pm_ch2).update(source="pricefighter")
+    pl_source = Source.objects.create(
+        idx="mon-pl",
+        name="Monitor PL",
+        kind="monitoring",
+        default_language=language,
+        default_currency=currency,
+        country=fx.pl,
+        is_trusted=True,
+    )
+    record_observation(
+        source=pl_source,
+        sku="SKU-C",
+        value={"price": "80.00", "currency": "USD"},
+        ts=timezone.now() - timedelta(days=10),
+    )
+    return fx

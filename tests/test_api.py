@@ -67,6 +67,13 @@ def test_list_decisions_all_channels_has_no_rows_for_markets_without_a_competito
 
 
 @pytest.mark.django_db
+def test_list_decisions_keeps_a_stale_market_revert(admin_client, stale_revert_fixture):
+    for params in ({}, {"recommendation": "revert_baseline"}):
+        rows = admin_client.get(DECISIONS_URL, params).json()["results"]
+        assert ("SKU-C", "ch2", "revert_baseline") in [(r["sku"], r["channel_idx"], r["recommendation"]) for r in rows]
+
+
+@pytest.mark.django_db
 def test_list_decisions_row_shape(admin_client, decision_fixture):
     response = admin_client.get(DECISIONS_URL)
     row = next(r for r in response.json()["results"] if r["sku"] == "SKU-A")

@@ -115,7 +115,8 @@ class DecisionViewSet(viewsets.ViewSet):
         summary="List decision view rows",
         description=(
             "Gap/recommendation/suggested-price rows for sku x market. Defaults to markets with "
-            "a fresh competitor observation of their own (competitor_only=true) — pass competitor_only=false "
+            "a competitor observation of their own (competitor_only=true; a market without one keeps only "
+            "a revert_baseline row, also under a channel filter) — pass competitor_only=false "
             "to scan the full catalog (expensive at 10-30k skus)."
         ),
         parameters=[

@@ -92,8 +92,9 @@ class TestDecisionViewService:
 
 
 class TestCandidatesPerMarket:
-    """The default scan keeps a sku x market row only when that market has a fresh competitor
-    observation of its own (a source of the market's country, or a global one)."""
+    """The default scan drops a sku x market row only when that market has no competitor
+    observation of its own (a source of the market's country, or a global one) and the row is a
+    plain hold."""
 
     @staticmethod
     def _keys(rows) -> list[tuple[str, str, str]]:
@@ -110,6 +111,14 @@ class TestCandidatesPerMarket:
             ("SKU-C", "ch1", "DE"),
         ]
         assert total == 3
+
+    def test_stale_market_revert_stays_in_the_default_list(self, stale_revert_fixture):
+        from django_pricefighter.services.decision_view_service import build_decision_rows
+
+        rows, _ = build_decision_rows()
+
+        row = next(r.decision for r in rows if (r.decision.sku, r.decision.channel_idx) == ("SKU-C", "ch2"))
+        assert (row.recommendation, row.reason) == ("revert_baseline", "stale")
 
     def test_explicit_skus_still_reach_the_no_competitor_row(self, two_market_fixture):
         from django_pricefighter.services.decision_view_service import build_decision_rows

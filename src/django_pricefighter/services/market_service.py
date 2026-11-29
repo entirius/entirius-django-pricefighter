@@ -7,8 +7,8 @@
 A market without a CurrentPrice row does not exist (pricemanager.get_markets() contract) —
 and by default we only quote skus with at least one non-stale competitor observation, since
 there is nothing to compare against otherwise (NO_COMP rows are reachable explicitly, not by
-default scan). The candidates are skus, not markets: decision_view_service drops the rows of a
-market that has no fresh observation of its own.
+default scan). The candidates are skus, not markets: decision_view_service drops the hold rows of
+a market that has no observation of its own.
 """
 
 from dataclasses import dataclass
