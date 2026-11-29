@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1 — 2026-11-29
 
 - The default decision view (`competitor_only=true`) listed a product on every market where it has a
   price as soon as a competitor was observed anywhere, so a product watched only in one country showed
