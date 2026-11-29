@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The OpenAPI examples of channel identifiers read `example-store`, a neutral name.
+
 ## 1.1.1 — 2026-11-29
 
 - The default decision view (`competitor_only=true`) listed a product on every market where it has a
