@@ -77,9 +77,13 @@ def full_sync():
 @shared_task(name="pricefighter.prune_decisions")
 def prune_decisions() -> int:
     """Purge-only retention for PriceDecision — audit log, not the price itself (that stays
-    in pricemanager's PriceHistory). Returns the number of rows deleted."""
+    in pricemanager's PriceHistory). A retention of 0 or less switches pruning off. Returns the
+    number of rows deleted."""
     from django_pricefighter.models import PriceDecision
 
-    cutoff = timezone.now() - timedelta(days=pf_settings.PRICEFIGHTER_DECISION_RETENTION_DAYS)
+    retention_days = pf_settings.PRICEFIGHTER_DECISION_RETENTION_DAYS
+    if retention_days <= 0:
+        return 0
+    cutoff = timezone.now() - timedelta(days=retention_days)
     deleted, _ = PriceDecision.objects.filter(created_at__lt=cutoff).delete()
     return deleted

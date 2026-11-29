@@ -9,5 +9,5 @@ from django.conf import settings
 PRICEFIGHTER_REF_ESTIMATOR = getattr(settings, "PRICEFIGHTER_REF_ESTIMATOR", "min")  # min | second_best | median
 # Observation max age (days) before it's dropped as stale — align with the feed's own interval.
 PRICEFIGHTER_STALENESS_DAYS = getattr(settings, "PRICEFIGHTER_STALENESS_DAYS", 3)
-# PriceDecision retention (days) — purge-only beat.
+# PriceDecision retention (days) — purge-only beat; 0 or less keeps every decision.
 PRICEFIGHTER_DECISION_RETENTION_DAYS = getattr(settings, "PRICEFIGHTER_DECISION_RETENTION_DAYS", 365)
