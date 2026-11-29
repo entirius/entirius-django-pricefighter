@@ -214,3 +214,50 @@ def decision_fixture(db, language, currency):
         source=source,
         make_sku=_make_sku,
     )
+
+
+@pytest.fixture
+def two_market_fixture(decision_fixture, language, currency):
+    """decision_fixture plus a second channel ch2 selling in PL (market ch2/PL/USD). SKU-A is priced
+    on both markets and observed by the fixture's global source; SKU-C is priced on both markets
+    and observed only by a DE-scoped source, so it has a competitor on ch1/DE and none on ch2/PL."""
+    from django_atlas.models import Source
+    from django_atlas.services.observation_service import record_observation
+    from django_pricemanager.models import Channel as PmChannel
+    from django_pricemanager.models import CurrentPrice, TaxRate
+
+    from django_pricefighter.models import Channel as PfChannel
+    from django_pricefighter.models import ProductRepresentation as PfRep
+
+    fx = decision_fixture
+    pl = _create_country("PL", "POL", "Poland", "Polska")
+    pm_ch2 = PmChannel.objects.create(idx="ch2", name="Channel 2")
+    pm_ch2.calculate_countries.set([pl])
+    pf_ch2 = PfChannel.objects.create(idx="ch2", name="Channel 2")
+    tax_rate_pl = TaxRate.objects.create(tax_class=fx.tax_class, country=pl, rate=Decimal("0.2300"))
+
+    sku_c = fx.make_sku("SKU-C")
+    for pm_rep in (fx.sku_a, sku_c):
+        CurrentPrice.objects.create(
+            product=pm_rep,
+            channel=pm_ch2,
+            country=pl,
+            currency=fx.usd,
+            tax_rate=tax_rate_pl,
+            net_value=Decimal("81.30"),
+            gross_value=Decimal("100.00"),
+            source="csv_import",
+        )
+        PfRep.objects.create(sku=pm_rep.sku, channel=pf_ch2, name=f"Product {pm_rep.sku}", category="")
+
+    de_source = Source.objects.create(
+        idx="mon-de",
+        name="Monitor DE",
+        kind="monitoring",
+        default_language=language,
+        default_currency=currency,
+        country=fx.de,
+        is_trusted=True,
+    )
+    record_observation(source=de_source, sku="SKU-C", value={"price": "80.00", "currency": "USD"})
+    return SimpleNamespace(**vars(fx), pl=pl, pm_ch2=pm_ch2, pf_ch2=pf_ch2, sku_c=sku_c)

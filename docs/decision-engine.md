@@ -4,7 +4,10 @@
 offset=0, limit=None) -> (list[DecisionRow], total)`. `skus=None` defaults to
 `market_service.get_candidate_skus()` — only skus with >=1 non-stale `kind=monitoring`
 observation (no competitor signal = nothing to rank against; the full catalog is reachable by
-passing `skus` explicitly). Enumerates every `market_service.get_markets()` result (distinct
+passing `skus` explicitly). The default scan then keeps a sku x market row only when that market
+has a non-stale observation of its own (a source of the market's country, or a global one): a
+sku watched only by a DE source has no row on a PL market. Explicit `skus` keep every row,
+including that market's `no_competitor` hold. Enumerates every `market_service.get_markets()` result (distinct
 pricemanager `(channel, country, currency)` triples that actually have a `CurrentPrice` row),
 bulk-fetches every input in `engine_inputs.build_engine_inputs()` (constant query count
 regardless of sku count — verified by `test_decision_view_integration.py`), runs each

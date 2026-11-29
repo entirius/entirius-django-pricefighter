@@ -91,6 +91,36 @@ class TestDecisionViewService:
         assert rows[0].decision.sku == "SKU-C"
 
 
+class TestCandidatesPerMarket:
+    """The default scan keeps a sku x market row only when that market has a fresh competitor
+    observation of its own (a source of the market's country, or a global one)."""
+
+    @staticmethod
+    def _keys(rows) -> list[tuple[str, str, str]]:
+        return [(r.decision.sku, r.decision.channel_idx, r.decision.country) for r in rows]
+
+    def test_market_without_an_own_observation_gets_no_default_row(self, two_market_fixture):
+        from django_pricefighter.services.decision_view_service import build_decision_rows
+
+        rows, total = build_decision_rows()
+
+        assert sorted(self._keys(rows)) == [
+            ("SKU-A", "ch1", "DE"),
+            ("SKU-A", "ch2", "PL"),
+            ("SKU-C", "ch1", "DE"),
+        ]
+        assert total == 3
+
+    def test_explicit_skus_still_reach_the_no_competitor_row(self, two_market_fixture):
+        from django_pricefighter.services.decision_view_service import build_decision_rows
+
+        rows, _ = build_decision_rows(skus=["SKU-C"])
+
+        by_market = {(r.decision.channel_idx, r.decision.country): r.decision for r in rows}
+        assert set(by_market) == {("ch1", "DE"), ("ch2", "PL")}
+        assert by_market[("ch2", "PL")].reason == "no_competitor"
+
+
 class TestEngineInputsQueryCount:
     def test_constant_query_count_regardless_of_sku_count(self, decision_fixture):
         from django_pricefighter.services import engine_inputs, market_service

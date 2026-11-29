@@ -114,8 +114,8 @@ class DecisionViewSet(viewsets.ViewSet):
         tags=["PriceFighter Decisions"],
         summary="List decision view rows",
         description=(
-            "Gap/recommendation/suggested-price rows for sku x market. Defaults to skus with "
-            "a valid competitor observation (competitor_only=true) — pass competitor_only=false "
+            "Gap/recommendation/suggested-price rows for sku x market. Defaults to markets with "
+            "a fresh competitor observation of their own (competitor_only=true) — pass competitor_only=false "
             "to scan the full catalog (expensive at 10-30k skus)."
         ),
         parameters=[

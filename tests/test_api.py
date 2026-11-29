@@ -56,6 +56,17 @@ def test_list_decisions_competitor_only_false_scans_full_catalog(admin_client, d
 
 
 @pytest.mark.django_db
+def test_list_decisions_all_channels_has_no_rows_for_markets_without_a_competitor(admin_client, two_market_fixture):
+    all_channels = admin_client.get(DECISIONS_URL).json()["results"]
+    ch1_only = admin_client.get(DECISIONS_URL, {"channel": "ch1"}).json()["results"]
+
+    keys = [(row["sku"], row["channel_idx"], row["country"]) for row in all_channels]
+    assert len(keys) == len(set(keys))
+    assert ("SKU-C", "ch2", "PL") not in keys
+    assert {(row["sku"], row["channel_idx"]) for row in ch1_only} == {("SKU-A", "ch1"), ("SKU-C", "ch1")}
+
+
+@pytest.mark.django_db
 def test_list_decisions_row_shape(admin_client, decision_fixture):
     response = admin_client.get(DECISIONS_URL)
     row = next(r for r in response.json()["results"] if r["sku"] == "SKU-A")

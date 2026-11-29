@@ -17,7 +17,7 @@ from django.utils import timezone
 from django_pricefighter import settings as pf_settings
 from django_pricefighter.models import ProductRepresentation
 from django_pricefighter.services import engine_inputs, market_service
-from django_pricefighter.services.quote_engine import EngineDecision, compute_decision
+from django_pricefighter.services.quote_engine import EngineDecision, ObservationFlag, compute_decision
 
 CENTS = Decimal("0.01")
 
@@ -46,6 +46,12 @@ def _names_by_sku_channel(skus: list[str], channel_idxs: set[str]) -> dict[tuple
     return {(sku_lower, channel_idx): name for sku_lower, channel_idx, name in rows}
 
 
+def _has_fresh_market_observation(decision: EngineDecision) -> bool:
+    """get_candidate_skus() keeps a sku with a fresh observation anywhere; a market only shows the
+    sku when one of them belongs to that market (`observations` holds the in-market ones only)."""
+    return any(o.flag != ObservationFlag.STALE for o in decision.observations)
+
+
 def _sort_value(row: DecisionRow, field: str):
     if field == "margin":
         return row.margin
@@ -65,12 +71,14 @@ def build_decision_rows(
     skus: list[str] | None = None, *, sort: str = "-gap_baseline", offset: int = 0, limit: int | None = None
 ) -> tuple[list[DecisionRow], int]:
     """Render the decision view. `skus` defaults to market_service.get_candidate_skus()
-    (only skus with a valid competitor observation) — pass explicit skus to bypass the
+    (only skus with a valid competitor observation), and keeps a sku x market row only when that
+    market has a fresh observation of its own — pass explicit skus to bypass the
     pre-filter (e.g. a harness verifying a known scenario sku that itself has no observations).
     `sort` is a field name on EngineDecision or "margin", optionally prefixed with "-" for
     descending; rows with a None sort value always sort last.
     """
-    if skus is None:
+    candidates_only = skus is None
+    if candidates_only:
         skus = sorted(market_service.get_candidate_skus())
     markets = market_service.get_markets()
 
@@ -83,6 +91,8 @@ def build_decision_rows(
         estimator=pf_settings.PRICEFIGHTER_REF_ESTIMATOR,
     )
     decisions = [compute_decision(i) for i in inputs]
+    if candidates_only:
+        decisions = [d for d in decisions if _has_fresh_market_observation(d)]
 
     channel_idxs = {d.channel_idx for d in decisions}
     names = _names_by_sku_channel(skus, channel_idxs)
